@@ -1,0 +1,27 @@
+# Prometheus TSDB data
+prometheus-data/
+**/prometheus-data/
+
+# MinIO object storage data
+minio_data/
+**/minio_data/
+
+# Grafana data
+grafana-storage/
+
+# WAL and chunks
+wal/
+chunks_head/
+
+# Active queries
+queries.active
+
+# OS files
+.DS_Store
+*.swp
+*.swo
+
+# IDE
+.idea/
+.vscode/
+*.code-workspace

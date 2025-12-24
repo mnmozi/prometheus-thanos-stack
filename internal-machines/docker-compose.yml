@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - backend
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus-rules.yml:/etc/prometheus/prometheus-rules.yml
+      - ./prometheus-data:/prometheus
+  alertmanager:
+    image: quay.io/prometheus/alertmanager
+    container_name: alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    networks:
+      - backend
+    entrypoint: ["/bin/alertmanager"]
+    command:
+      - "--config.file=/etc/prometheus/alertmanager.yml"
+    volumes:
+      - type: bind
+        source: ./alertmanager.yml
+        target: /etc/prometheus/alertmanager.yml
+  grafana:
+    image: grafana/grafana-enterprise
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - backend
+  blackbox_exporter:
+    image: quay.io/prometheus/blackbox-exporter:latest
+    ports:
+      - "9115:9115"
+    networks:
+      - backend
+    volumes:
+      - "./blackbox.yml:/config/blackbox.yml"
+    command:
+      - '--config.file=/config/blackbox.yml'
+    restart: unless-stopped
+  script_exporter:
+    image: ricoberger/script_exporter:v2.18.0
+    container_name: script_exporter
+    ports:
+      - "9469:9469"
+    volumes:
+      - "./scripts:/root/scripts"
+    command:
+      - "-config.file=/root/scripts/config.yaml"
+    networks:
+      - backend
+    restart: unless-stopped
+volumes:
+  prometheus-data:
+  grafana-storage:
+
+networks:
+  backend: {}

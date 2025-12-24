@@ -1,0 +1,3 @@
+scripts:
+  - name: ping
+    command: /root/scripts/mem_avg.sh

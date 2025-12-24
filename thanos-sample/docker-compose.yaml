@@ -1,0 +1,260 @@
+---
+version: '3.1'
+
+
+services:
+
+    prometheus-1:
+        image: prom/prometheus:v2.50.1
+        volumes:
+            - ./prometheus/:/etc/prometheus/
+            - ./prometheus-data/prometheus1_data:/prometheus
+        command:
+            - '--config.file=/etc/prometheus/prometheus1.yaml'
+            - '--storage.tsdb.path=/prometheus'
+            - '--storage.tsdb.max-block-duration=30m'
+            - '--storage.tsdb.min-block-duration=30m'
+            - '--web.enable-lifecycle'
+            - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+            - '--web.console.templates=/usr/share/prometheus/consoles'
+        ports:
+            - 9081:9090
+        restart: always
+
+    prometheus-2:
+        image: prom/prometheus:v2.50.1
+        volumes:
+            - ./prometheus/:/etc/prometheus/
+            - ./prometheus-data/prometheus2_data:/prometheus
+        command:
+            - '--config.file=/etc/prometheus/prometheus2.yaml'
+            - '--storage.tsdb.path=/prometheus'
+            - '--storage.tsdb.max-block-duration=30m'
+            - '--storage.tsdb.min-block-duration=30m'
+            - '--web.enable-lifecycle'
+            - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+            - '--web.console.templates=/usr/share/prometheus/consoles'
+        ports:
+            - 9082:9090
+        restart: always
+
+    prometheus-3:
+        image: prom/prometheus:v2.50.1
+        volumes:
+            - ./prometheus/:/etc/prometheus/
+            - ./prometheus-data/prometheus3_data:/prometheus
+        command:
+            - '--config.file=/etc/prometheus/prometheus3.yaml'
+            - '--storage.tsdb.path=/prometheus'
+            - '--storage.tsdb.max-block-duration=30m'
+            - '--storage.tsdb.min-block-duration=30m'
+            - '--web.enable-lifecycle'
+            - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+            - '--web.console.templates=/usr/share/prometheus/consoles'
+        ports:
+            - 9083:9090
+        restart: always
+
+    prometheus-4:
+        image: prom/prometheus:v2.50.1
+        volumes:
+            - ./prometheus/:/etc/prometheus/
+            - ./prometheus-data/prometheus4_data:/prometheus
+        command:
+            - '--config.file=/etc/prometheus/prometheus4.yaml'
+            - '--storage.tsdb.path=/prometheus'
+            - '--storage.tsdb.max-block-duration=30m'
+            - '--storage.tsdb.min-block-duration=30m'
+            - '--web.enable-lifecycle'
+            - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+            - '--web.console.templates=/usr/share/prometheus/consoles'
+        ports:
+            - 9084:9090
+        restart: always
+        
+    thanos-sidecar-1:
+        image: quay.io/thanos/thanos:v0.31.0
+        volumes:
+            - ./thanos/:/etc/thanos/
+            - ./prometheus-data/prometheus1_data:/prometheus
+        command:
+            - 'sidecar'
+            - '--tsdb.path=/prometheus'
+            - '--prometheus.url=http://prometheus-1:9090'
+            - '--grpc-address=0.0.0.0:10091'
+            - '--http-address=0.0.0.0:10902'
+            - '--objstore.config-file=/etc/thanos/bucket_config.yaml'
+        depends_on:
+            - prometheus-1
+            - minio
+        restart: always
+
+    thanos-sidecar-2:
+        image: quay.io/thanos/thanos:v0.31.0
+        volumes:
+            - ./thanos/:/etc/thanos/
+            - ./prometheus-data/prometheus2_data:/prometheus
+        command:
+            - 'sidecar'
+            - '--tsdb.path=/prometheus'
+            - '--prometheus.url=http://prometheus-2:9090'
+            - '--grpc-address=0.0.0.0:10091'
+            - '--http-address=0.0.0.0:10902'
+            - '--objstore.config-file=/etc/thanos/bucket_config.yaml'
+        depends_on:
+            - prometheus-2
+            - minio
+        restart: always
+
+    thanos-sidecar-3:
+        image: quay.io/thanos/thanos:v0.31.0
+        volumes:
+            - ./thanos/:/etc/thanos/
+            - ./prometheus-data/prometheus3_data:/prometheus
+        command:
+            - 'sidecar'
+            - '--tsdb.path=/prometheus'
+            - '--prometheus.url=http://prometheus-3:9090'
+            - '--grpc-address=0.0.0.0:10091'
+            - '--http-address=0.0.0.0:10902'
+            - '--objstore.config-file=/etc/thanos/bucket_config.yaml'
+        depends_on:
+            - prometheus-3
+            - minio
+        restart: always
+
+    thanos-sidecar-4:
+        image: quay.io/thanos/thanos:v0.31.0
+        volumes:
+            - ./thanos/:/etc/thanos/
+            - ./prometheus-data/prometheus4_data:/prometheus
+        command:
+            - 'sidecar'
+            - '--tsdb.path=/prometheus'
+            - '--prometheus.url=http://prometheus-4:9090'
+            - '--grpc-address=0.0.0.0:10091'
+            - '--http-address=0.0.0.0:10902'
+            - '--objstore.config-file=/etc/thanos/bucket_config.yaml'
+        depends_on:
+            - prometheus-4
+            - minio
+        restart: always
+
+    thanos-query-frontend:
+        image: quay.io/thanos/thanos:v0.31.0
+        command:
+            - 'query-frontend'
+            - '--http-address=0.0.0.0:10901'
+            - '--query-frontend.downstream-url=http://thanos-querier:10902'
+        ports:
+            - 10901:10901
+        depends_on:
+            - thanos-querier
+        restart: always
+
+    thanos-querier:
+        image: quay.io/thanos/thanos:v0.31.0
+        command:
+            - 'query'
+            - '--grpc-address=0.0.0.0:10091'
+            - '--http-address=0.0.0.0:10902'
+            - '--query.replica-label=replica'
+            - '--store=thanos-sidecar-1:10091'
+            - '--store=thanos-sidecar-2:10091'
+            - '--store=thanos-sidecar-3:10091'
+            - '--store=thanos-sidecar-4:10091'
+            - '--store=thanos-store-gateway:10091'
+            - '--store=thanos-ruler:10091'
+        ports:
+            - 10902:10902
+        depends_on:
+            - thanos-sidecar-1
+            - thanos-sidecar-2
+            - thanos-sidecar-3
+            - thanos-sidecar-4
+        restart: always
+
+    thanos-store-gateway:
+        image: quay.io/thanos/thanos:v0.31.0
+        volumes:
+            - ./thanos/:/etc/thanos/
+        command:
+            - 'store'
+            - '--grpc-address=0.0.0.0:10091'
+            - '--http-address=0.0.0.0:10902'
+            - '--data-dir=/tmp/thanos/store'
+            - '--objstore.config-file=/etc/thanos/bucket_config.yaml'
+        depends_on:
+            - minio
+        restart: always
+
+    thanos-compactor:
+        image: quay.io/thanos/thanos:v0.31.0
+        volumes:
+            - ./thanos/:/etc/thanos/
+        command:
+            - 'compact'
+            - '--log.level=debug'
+            - '--data-dir=/data'
+            - '--objstore.config-file=/etc/thanos/bucket_config.yaml'
+            - '--wait'
+        depends_on:
+            - minio
+        restart: always
+
+    thanos-ruler:
+        image: quay.io/thanos/thanos:v0.31.0
+        volumes:
+            - ./thanos/:/etc/thanos/
+        command:
+            - 'rule'
+            - '--grpc-address=0.0.0.0:10091'
+            - '--http-address=0.0.0.0:10902'
+            - '--log.level=debug'
+            - '--data-dir=/data'
+            - '--eval-interval=15s'
+            - '--rule-file=/etc/thanos/*.rules.yaml'
+            - '--alertmanagers.url=http://alertmanager:9093'
+            - '--query=thanos-querier:10902'
+            - '--objstore.config-file=/etc/thanos/bucket_config.yaml'
+            - "--label=ruler_cluster=\"vegas\""
+            - "--label=ruler_replica=\"r1\""
+        ports:
+            - 10903:10902
+        depends_on:
+            - minio
+            - thanos-querier
+        restart: always
+
+    thanos-bucket-web:
+        image: quay.io/thanos/thanos:v0.31.0
+        volumes:
+            - ./thanos/:/etc/thanos/
+        command:
+            - 'tools'
+            - 'bucket'
+            - 'web'
+            - '--http-address=0.0.0.0:10902'
+            - '--log.level=debug'
+            - '--objstore.config-file=/etc/thanos/bucket_config.yaml'
+            - '--refresh=5m'
+            - '--timeout=2m'
+            - '--label=replica'
+        ports:
+            - 10904:10902
+        depends_on:
+            - minio
+        restart: always
+
+    minio:
+        image: quay.io/minio/minio
+        volumes:
+            - ./minio_data:/data
+        environment:
+            - MINIO_ROOT_USER=<YOUR_MINIO_USER>
+            - MINIO_ROOT_PASSWORD=<YOUR_MINIO_PASSWORD>
+            - MINIO_PROMETHEUS_AUTH_TYPE=public
+        command: server /data --console-address ":9001"
+        ports:
+            - 9000:9000
+            - 9001:9001

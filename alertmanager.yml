@@ -1,0 +1,15 @@
+global:
+  smtp_from: "<YOUR_EMAIL>"
+  smtp_smarthost: "<YOUR_SMTP_HOST>:587"
+  smtp_auth_username: "<YOUR_SMTP_USERNAME>"
+  smtp_auth_password: "<YOUR_SMTP_PASSWORD>"
+  smtp_require_tls: true
+
+route:
+  receiver: "team-emails"
+
+receivers:
+  - name: "team-emails"
+    email_configs:
+      - to: "<YOUR_EMAIL>"
+        send_resolved: true

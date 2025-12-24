@@ -1,0 +1,33 @@
+groups:
+  - name: custom_rules
+    rules:
+      - record: node_memory_MemFree_percent
+        expr: 100 - (100 *  (node_memory_MemFree_bytes / node_memory_MemTotal_bytes ) )
+      - record: node_cpuUsage_percent
+        expr: sum ((sum(irate(node_cpu_seconds_total {mode!="idle"} [1m])) without (cpu)) / count(node_cpu_seconds_total) without (cpu))  by (instance) * 100
+  - name: alert_rules
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance {{ $labels.instance }} down"
+          description: "{{ $labels.instance }} of job {{ $labels.job }} has been down for more than 1 minute."
+      - alert: MemoryUsage
+        expr: node_memory_MemFree_percent <= 30
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance {{ $labels.instance }} free memory is less that 30"
+          description: "{{ $labels.instance }} of job {{ $labels.job }} has been down for more than 1 minute."
+      - alert: CPUUsage
+        expr: node_cpuUsage_percent >= 80
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance {{ $labels.instance }} cpu usage is higher than 80"
+          description: "{{ $labels.instance }} of job {{ $labels.job }} has been down for more than 1 minute."
